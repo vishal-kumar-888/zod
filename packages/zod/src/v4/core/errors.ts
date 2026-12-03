@@ -72,6 +72,7 @@ export interface $ZodIssueInvalidStringFormat extends $ZodIssueBase {
   readonly format: $ZodStringFormats | (string & {});
   readonly pattern?: string;
   readonly input?: string;
+  readonly origin: "string";
 }
 
 export interface $ZodIssueNotMultipleOf<Input extends number | bigint = number | bigint> extends $ZodIssueBase {
@@ -197,17 +198,17 @@ export type $ZodIssueCode = $ZodIssue["code"];
 export type $ZodInternalIssue<T extends $ZodIssueBase = $ZodIssue> = T extends any ? RawIssue<T> : never;
 type RawIssue<T extends $ZodIssueBase> = T extends any
   ? util.Flatten<
-      util.MakePartial<T, "message" | "path"> & {
-        /** The input data */
-        readonly input: unknown;
-        /** The schema or check that originated this issue. */
-        readonly inst?: $ZodType | $ZodCheck;
-        /** The schema that owns the issue. Equal to `inst` when a schema originated the issue, and the schema the check was attached to when a check did. */
-        readonly schema?: $ZodType | undefined;
-        /** If `true`, Zod will continue executing checks/refinements after this issue. */
-        readonly continue?: boolean | undefined;
-      } & Record<string, unknown>
-    >
+    util.MakePartial<T, "message" | "path"> & {
+      /** The input data */
+      readonly input: unknown;
+      /** The schema or check that originated this issue. */
+      readonly inst?: $ZodType | $ZodCheck;
+      /** The schema that owns the issue. Equal to `inst` when a schema originated the issue, and the schema the check was attached to when a check did. */
+      readonly schema?: $ZodType | undefined;
+      /** If `true`, Zod will continue executing checks/refinements after this issue. */
+      readonly continue?: boolean | undefined;
+    } & Record<string, unknown>
+  >
   : never;
 
 export type $ZodRawIssue<T extends $ZodIssueBase = $ZodIssue> = $ZodInternalIssue<T>;
@@ -289,7 +290,7 @@ const initializer = (inst: $ZodError, def: $ZodIssue[]): void => {
 };
 
 export const $ZodError: $constructor<$ZodError> = $constructor("$ZodError", initializer);
-interface $ZodRealError<T = any> extends $ZodError<T> {}
+interface $ZodRealError<T = any> extends $ZodError<T> { }
 export const $ZodRealError: $constructor<$ZodRealError> = $constructor("$ZodError", initializer, undefined, {
   Parent: Error,
 });
@@ -337,10 +338,10 @@ export function flattenError<T, U>(error: $ZodError<T>, mapper = (issue: $ZodIss
 type _ZodFormattedError<T, U = string> = T extends [any, ...any[]]
   ? { [K in keyof T]?: $ZodFormattedError<T[K], U> }
   : T extends any[]
-    ? { [k: number]: $ZodFormattedError<T[number], U> }
-    : T extends object
-      ? util.Flatten<{ [K in keyof T]?: $ZodFormattedError<T[K], U> }>
-      : any;
+  ? { [k: number]: $ZodFormattedError<T[number], U> }
+  : T extends object
+  ? util.Flatten<{ [K in keyof T]?: $ZodFormattedError<T[K], U> }>
+  : any;
 
 export type $ZodFormattedError<T, U = string> = {
   _errors: U[];
@@ -408,15 +409,15 @@ export function formatError<T, U>(error: $ZodError<T>, mapper = (issue: $ZodIssu
 export type $ZodErrorTree<T, U = string> = T extends util.Primitive
   ? { errors: U[] }
   : T extends [any, ...any[]]
-    ? { errors: U[]; items?: { [K in keyof T]?: $ZodErrorTree<T[K], U> } }
-    : T extends any[]
-      ? { errors: U[]; items?: Array<$ZodErrorTree<T[number], U>> }
-      : T extends object
-        ? {
-            errors: U[];
-            properties?: { [K in keyof T]?: $ZodErrorTree<T[K], U> };
-          }
-        : { errors: U[] };
+  ? { errors: U[]; items?: { [K in keyof T]?: $ZodErrorTree<T[K], U> } }
+  : T extends any[]
+  ? { errors: U[]; items?: Array<$ZodErrorTree<T[number], U>> }
+  : T extends object
+  ? {
+    errors: U[];
+    properties?: { [K in keyof T]?: $ZodErrorTree<T[K], U> };
+  }
+  : { errors: U[] };
 
 export function treeifyError<T>(error: $ZodError<T>): $ZodErrorTree<T>;
 export function treeifyError<T, U>(error: $ZodError<T>, mapper?: (issue: $ZodIssue) => U): $ZodErrorTree<T, U>;
