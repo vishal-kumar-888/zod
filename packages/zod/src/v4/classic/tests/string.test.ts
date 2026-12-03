@@ -1438,3 +1438,15 @@ test("hash validation", () => {
   const hashWithMessage = z.hash("md5", { message: "Invalid MD5 hash" });
   expect(() => hashWithMessage.parse("invalid")).toThrow("Invalid MD5 hash");
 });
+
+test("Issue #6677: origin field should exist on $ZodIssueInvalidStringFormat", () => {
+  const result = z.uuid().safeParse("some-a-uuid");
+  
+  if (!result.success) {
+    const issue = result.error.issues[0];
+    if (issue.code === "invalid_format") {
+      // TypeScript narrows to $ZodIssueInvalidStringFormat here
+      expect(issue.origin).toBe("string");
+    }
+  }
+});
